@@ -30,8 +30,8 @@ jobs:
       
     - name: Commit and Push updated lists
       run: |
-        git config --global user.name "${{ github.actor }}"
-        git config --global user.email "${{ github.actor }}@users.noreply.github.com"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
         git add ipfilter_aggregated.zip
         git add ipfilter.app.zip
