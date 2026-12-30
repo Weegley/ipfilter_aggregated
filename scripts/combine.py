@@ -129,10 +129,12 @@ def write_family(target, ranges, exceptions, version):
 def main():
     exceptions = list(networks(Path("exceptions")))
     ipv4 = (pair for archive, member in SOURCES.items() for pair in read_ranges(archive, member))
+    exceptions.extend(networks(Path("exceptions-as-resolved")))
     btn = list(btn_ranges(Path("btn.txt")))
     if not btn:
         raise ValueError("No IPv6 rules in BTN")
     header, drop = drop_ranges(Path("drop_v6.json"))
+    print(f"BTN IPv6: {len(btn)}, DROPv6: {len(drop)}")
     output = Path("ipfilter_aggregated.dat")
     with output.open("w", encoding="ascii", newline="\n") as target:
         target.write(header + "\n")

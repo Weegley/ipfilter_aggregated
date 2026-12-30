@@ -26,6 +26,9 @@ jobs:
       - name: Test filter generation
         run: python3 -m unittest discover -s tests
 
+      - name: Resolve AS exclusions from RIPEstat
+        run: python3 scripts/resolve_as.py
+
       - name: Restore DROPv6 for closely spaced runs
         uses: actions/cache/restore@v6
         with:
@@ -59,7 +62,7 @@ jobs:
           set -euo pipefail
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
-          cp exceptions .cache/drop_v6.json "$stage/"
+          cp exceptions exceptions-as-resolved .cache/drop_v6.json "$stage/"
           download() {
             curl --fail --silent --show-error --location --proto '=https' \
               --retry 3 --connect-timeout 20 --max-time 180 --max-filesize 104857600 \
@@ -79,7 +82,7 @@ jobs:
       - name: Publish changed files
         run: |
           set -euo pipefail
-          git add ipfilter_aggregated.zip ipfilter.app.zip emule-security.zip ipfilter_aggregated.dat
+          git add exceptions-as-resolved ipfilter_aggregated.zip ipfilter.app.zip emule-security.zip ipfilter_aggregated.dat
           if git diff --cached --quiet; then
             echo "No filter changes."
             exit 0

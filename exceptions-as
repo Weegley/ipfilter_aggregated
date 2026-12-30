@@ -1,0 +1,5 @@
+# One origin ASN per line. See exceptions-as-resolved for the generated prefixes.
+AS35816    # Sevstar / Lancom
+AS201776   # Miranda-Media
+AS47203    # Miranda-Media / KTKRU
+AS21445    # Miranda-IX

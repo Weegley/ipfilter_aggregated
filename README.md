@@ -25,7 +25,7 @@ IPv6 peer rules come from [PBH-BTN/BTN-Collected-Rules](https://github.com/PBH-B
 ([combined list](https://raw.githubusercontent.com/PBH-BTN/BTN-Collected-Rules/main/combine/all.txt),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). These rules target suspicious
 BitTorrent peer activity. All BTN IPv6 entries
-are included regardless of prefix length, subject only to [exceptions](exceptions).
+are included regardless of prefix length, subject to the [network exclusions](#network-exclusions).
 Broad rules can block legitimate peers. BTN's IPv4 entries are ignored.
 
 The filter also includes all [Spamhaus Project DROPv6](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
@@ -36,7 +36,7 @@ timestamp and copyright. See the [DROP terms](https://www.spamhaus.org/drop/term
 ## Network exclusions
 
 The generator merges overlapping and adjacent ranges separately for each address
-family, then removes the networks in [exceptions](exceptions). If a rule crosses an
+family, then subtracts both manual and AS-based exceptions. If a rule crosses an
 excluded network, the filter keeps only the parts outside it.
 
 | Purpose | IPv4 | IPv6 |
@@ -49,12 +49,23 @@ Both [BitTorrent local peer discovery](https://www.bittorrent.org/beps/bep_0014.
 groups (`239.192.152.143` and `ff15::efc0:988f`) are excluded by the multicast rules.
 The file also excludes addresses outside the current IPv6 global unicast allocation
 (`2000::/3`), documentation, benchmarking, 6to4 and other special-use ranges.
-The shared filter also exempts a custom host and subnet and a static snapshot
-of [Sevstar](https://stat.ripe.net/AS35816) and Miranda-Media networks
-([AS201776](https://stat.ripe.net/AS201776), [AS47203](https://stat.ripe.net/AS47203),
-[AS21445](https://stat.ripe.net/AS21445)). The snapshot uses confirmed origin routes
-from 2026-12-29, excludes transit-only announcements and is not refreshed automatically.
-These exceptions apply to every download, even if a source lists a peer in those networks.
+
+### Provider networks
+
+Each build reads [exceptions-as](exceptions-as) and requests IPv4 and IPv6 origin
+prefixes from the [RIPEstat RIS Prefixes API](https://stat.ripe.net/docs/data-api/api-endpoints/ris-prefixes.html).
+The current list covers Sevstar / Lancom (AS35816) and Miranda-Media (AS201776,
+AS47203 and AS21445). Transit-only routes are ignored.
+
+- Edit [exceptions](exceptions) for individual hosts and networks, one IP or CIDR per line.
+- Edit [exceptions-as](exceptions-as) for providers, one ASN per line (for example, `AS35816`).
+  Both files support comments starting with `#`.
+- See [exceptions-as-resolved](exceptions-as-resolved) for the prefixes used by the
+  last successful build. This file is generated automatically.
+
+The build checks each AS number and both prefix counts before combining the two
+sets of exceptions. If a lookup fails or an AS returns no routes, publication stops.
+All exceptions apply to every download, even if a source lists a peer in those networks.
 
 A LAN can use a public IPv6 prefix. If yours overlaps a blocked range, add your
 prefix to a local copy of `exceptions` and rebuild the filter.
