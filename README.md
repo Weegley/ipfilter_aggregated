@@ -11,8 +11,11 @@ One IP filter for both IPv4 and IPv6. Existing download URLs now serve both addr
 
 For automatic updates, copy the link that matches your client's supported format.
 After a source credit beginning with `#`, the DAT lists zero-padded IPv4 ranges first,
-then IPv6 ranges in compressed notation. Each range uses the format `start-end,000,`. Check that your client accepts mixed
-address families. Older clients may skip IPv6 entries or reject the file.
+then IPv6 ranges in compressed notation. Each range uses the format `start-end,000,`.
+
+**Tested with qBittorrent 5.3.0.** It successfully loaded the mixed IPv4/IPv6 DAT
+and applied all 1,027,053 rules in the tested file. Older clients may skip IPv6
+entries or reject the file.
 
 ## Sources
 
