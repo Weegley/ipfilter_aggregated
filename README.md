@@ -1,18 +1,31 @@
 # ipfilter_aggregated
 
-This repository is a simple copy (mirror) of files taken from [Emule-Security](https://www.emule-security.org/) and [ipfilter.app](https://www.ipfilter.app/). It aggregates files for convenience and does not modify the original content. If you need the authoritative or latest versions, please consult the original websites that host these files.
+A combined IPv4 blocklist from [ipfilter.app](https://www.ipfilter.app/) and [eMule Security](https://www.emule-security.org/). The filter merges overlapping and adjacent ranges and excludes private networks.
 
-## Files
+## Downloads
 
-Original
+| File | Use |
+| --- | --- |
+| [ipfilter_aggregated.dat](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.dat) | Plain text for clients that read DAT files directly |
+| [ipfilter_aggregated.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.zip) | The same DAT file in a ZIP archive |
 
-- emule-security.zip (original) — [Direct link](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/emule-security.zip)
-- ipfilter.app.zip (original) — [Direct link](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/ipfilter.app.zip)
+For automatic updates, copy the link that matches your client's supported format.
 
-Aggregated, LAN ip's excepted
+## Updates and exclusions
 
-- ipfilter_aggregated.zip — [Direct link](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.zip)
-- ipfilter_aggregated.dat — [Direct link](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.dat)
-## Disclaimer
+[GitHub Actions](https://github.com/Weegley/ipfilter_aggregated/actions/workflows/Download%20And%20Combine.yml) is scheduled to check both sources daily at 06:00 UTC. If a download or validation fails, the previous files remain available.
 
-This repository is provided "as-is" for archival and convenience purposes. The repository owner does not claim ownership of the original content. Verify files and licensing with the original sources before use.
+The [exceptions](exceptions) file excludes these networks from the combined filter:
+
+- `10.0.0.0/8`
+- `172.16.0.0/12`
+- `192.168.0.0/16`
+
+## Original archives
+
+The source archives are mirrored unchanged. The exclusions above apply only to the combined filter.
+
+- [ipfilter.app.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/ipfilter.app.zip) from [DavidMoore/ipfilter](https://github.com/DavidMoore/ipfilter)
+- [emule-security.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/emule-security.zip) from [eMule Security](https://www.emule-security.org/)
+
+The lists are provided as is. See the original sources for licensing and attribution.
