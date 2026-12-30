@@ -1,7 +1,10 @@
-"""Combine IPv4 archives and BTN IPv6 rules, excluding the networks in exceptions."""
+"""Combine IPv4 archives with BTN and DROPv6 rules, excluding the networks in exceptions."""
 
+import json
 import re
+from datetime import datetime, timezone
 from ipaddress import IPv6Address, IPv6Network, ip_network
+from itertools import chain
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -48,17 +51,31 @@ def networks(path):
                     raise ValueError(f"Invalid network in {path} at line {number}") from error
 
 
-# Reviewed BTN rule for the Jiangsu IDC range. Only apply it while BTN lists it.
-BTN_WIDE_RULE = IPv6Network("240e:978::/30")
-
-
 def btn_ranges(path):
-    unicast = IPv6Network("2000::/3")
     for net in networks(path):
-        if net.version != 6 or not net.subnet_of(unicast):
-            continue
-        if net.prefixlen >= 48 or net == BTN_WIDE_RULE:
+        if net.version == 6:
             yield int(net.network_address), int(net.broadcast_address)
+
+
+def drop_ranges(path):
+    # DROPv6 is newline-delimited JSON. A final metadata record gives the expected size.
+    with path.open(encoding="utf-8") as source:
+        records = [json.loads(line) for line in source if line.strip()]
+    if len(records) < 2:
+        raise ValueError("Empty or incomplete DROPv6 feed")
+    metadata = records.pop()
+    if metadata.get("type") != "metadata" or metadata.get("records") != len(records):
+        raise ValueError("Invalid DROPv6 record count")
+    stamp = datetime.fromtimestamp(metadata["timestamp"], timezone.utc)
+    copyright_text = metadata["copyright"]
+    if not copyright_text or not copyright_text.isprintable():
+        raise ValueError("Invalid DROPv6 copyright")
+    header = f"# Spamhaus DROPv6 | {copyright_text} | {stamp:%Y-%m-%d %H:%M:%S UTC}"
+    ranges = []
+    for record in records:
+        net = IPv6Network(record["cidr"])
+        ranges.append((int(net.network_address), int(net.broadcast_address)))
+    return header, ranges
 
 
 def merge(ranges):
@@ -75,18 +92,18 @@ def merge(ranges):
 
 
 def exclude(ranges, networks):
-    excluded = sorted((int(net.network_address), int(net.broadcast_address)) for net in networks)
+    # The input ranges are sorted. Keep an exclusion until we pass its end.
+    excluded = iter(sorted((int(net.network_address), int(net.broadcast_address)) for net in networks))
+    current = next(excluded, None)
     for start, end in ranges:
-        for low, high in excluded:
-            if low > end:
-                break
-            if high < start:
-                continue
+        while current and current[0] <= end:
+            low, high = current
             if start < low:
                 yield start, low - 1
-            start = high + 1
+            start = max(start, high + 1)
             if start > end:
                 break
+            current = next(excluded, None)
         if start <= end:
             yield start, end
 
@@ -112,10 +129,15 @@ def write_family(target, ranges, exceptions, version):
 def main():
     exceptions = list(networks(Path("exceptions")))
     ipv4 = (pair for archive, member in SOURCES.items() for pair in read_ranges(archive, member))
+    btn = list(btn_ranges(Path("btn.txt")))
+    if not btn:
+        raise ValueError("No IPv6 rules in BTN")
+    header, drop = drop_ranges(Path("drop_v6.json"))
     output = Path("ipfilter_aggregated.dat")
     with output.open("w", encoding="ascii", newline="\n") as target:
+        target.write(header + "\n")
         write_family(target, ipv4, exceptions, 4)
-        write_family(target, btn_ranges(Path("btn.txt")), exceptions, 6)
+        write_family(target, chain(btn, drop), exceptions, 6)
     with ZipFile(output.with_suffix(".zip"), "w", ZIP_DEFLATED, compresslevel=9) as archive:
         archive.write(output)
 

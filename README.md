@@ -10,8 +10,8 @@ One IP filter for both IPv4 and IPv6. Existing download URLs now serve both addr
 | [ipfilter_aggregated.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.zip) | The same DAT file in a ZIP archive |
 
 For automatic updates, copy the link that matches your client's supported format.
-The DAT lists zero-padded IPv4 ranges first, then IPv6 ranges in compressed notation.
-Each line uses the format `start-end,000,`. Check that your client accepts mixed
+After a source credit beginning with `#`, the DAT lists zero-padded IPv4 ranges first,
+then IPv6 ranges in compressed notation. Each range uses the format `start-end,000,`. Check that your client accepts mixed
 address families. Older clients may skip IPv6 entries or reject the file.
 
 ## Sources
@@ -21,13 +21,17 @@ The following IPv4 archives are mirrored unchanged:
 - [ipfilter.app.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/ipfilter.app.zip) from [DavidMoore/ipfilter](https://github.com/DavidMoore/ipfilter)
 - [emule-security.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/emule-security.zip) from [eMule Security](https://www.emule-security.org/)
 
-IPv6 rules come from [PBH-BTN/BTN-Collected-Rules](https://github.com/PBH-BTN/BTN-Collected-Rules)
+IPv6 peer rules come from [PBH-BTN/BTN-Collected-Rules](https://github.com/PBH-BTN/BTN-Collected-Rules)
 ([combined list](https://raw.githubusercontent.com/PBH-BTN/BTN-Collected-Rules/main/combine/all.txt),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). These rules target suspicious
-BitTorrent peer activity. To limit collateral blocking, the generator selects only
-IPv6 prefixes within `2000::/3` of length /48 to /128, plus one explicitly reviewed
-range, `240e:978::/30` (Jiangsu IDC), while BTN lists it. This broad rule can also
-block legitimate peers. BTN's IPv4 entries are ignored.
+BitTorrent peer activity. All BTN IPv6 entries
+are included regardless of prefix length, subject only to [exceptions](exceptions).
+Broad rules can block legitimate peers. BTN's IPv4 entries are ignored.
+
+The filter also includes all [Spamhaus Project DROPv6](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
+prefixes subject to the same exclusions. These cover network abuse beyond BitTorrent.
+The DAT header preserves the [source feed](https://www.spamhaus.org/drop/drop_v6.json)
+timestamp and copyright. See the [DROP terms](https://www.spamhaus.org/drop/terms/).
 
 ## Network exclusions
 
@@ -43,7 +47,15 @@ excluded network, the filter keeps only the parts outside it.
 
 Both [BitTorrent local peer discovery](https://www.bittorrent.org/beps/bep_0014.html)
 groups (`239.192.152.143` and `ff15::efc0:988f`) are excluded by the multicast rules.
-The file also covers documentation, benchmarking, 6to4 and other special-use ranges.
+The file also excludes addresses outside the current IPv6 global unicast allocation
+(`2000::/3`), documentation, benchmarking, 6to4 and other special-use ranges.
+The shared filter also exempts a custom host and subnet and a static snapshot
+of [Sevstar](https://stat.ripe.net/AS35816) and Miranda-Media networks
+([AS201776](https://stat.ripe.net/AS201776), [AS47203](https://stat.ripe.net/AS47203),
+[AS21445](https://stat.ripe.net/AS21445)). The snapshot uses confirmed origin routes
+from 2026-12-29, excludes transit-only announcements and is not refreshed automatically.
+These exceptions apply to every download, even if a source lists a peer in those networks.
+
 A LAN can use a public IPv6 prefix. If yours overlaps a blocked range, add your
 prefix to a local copy of `exceptions` and rebuild the filter.
 

@@ -26,12 +26,40 @@ jobs:
       - name: Test filter generation
         run: python3 -m unittest discover -s tests
 
+      - name: Restore DROPv6 for closely spaced runs
+        uses: actions/cache/restore@v6
+        with:
+          path: .cache/drop_v6.json
+          key: dropv6-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dropv6-
+
+      - name: Refresh DROPv6 at most once per hour
+        id: drop
+        run: |
+          set -euo pipefail
+          file=.cache/drop_v6.json
+          if [[ -f "$file" ]] && (( $(date +%s) - $(stat -c %Y "$file") < 3600 )); then
+            exit 0
+          fi
+          mkdir -p .cache
+          curl --fail --silent --show-error --location --proto '=https' \
+            --connect-timeout 20 --max-time 90 --max-filesize 1048576 \
+            --output "$file" https://www.spamhaus.org/drop/drop_v6.json
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the new DROPv6 feed
+        if: steps.drop.outputs.updated == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .cache/drop_v6.json
+          key: dropv6-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Download and validate filter sources
         run: |
           set -euo pipefail
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
-          cp exceptions "$stage/"
+          cp exceptions .cache/drop_v6.json "$stage/"
           download() {
             curl --fail --silent --show-error --location --proto '=https' \
               --retry 3 --connect-timeout 20 --max-time 180 --max-filesize 104857600 \
