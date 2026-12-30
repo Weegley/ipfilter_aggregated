@@ -23,7 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download and validate both lists
+      - name: Test filter generation
+        run: python3 -m unittest discover -s tests
+
+      - name: Download and validate filter sources
         run: |
           set -euo pipefail
           stage=$(mktemp -d)
@@ -36,6 +39,7 @@ jobs:
           }
           download https://github.com/DavidMoore/ipfilter/releases/download/lists/ipfilter.zip ipfilter.app.zip
           download https://upd.emule-security.org/ipfilter.zip emule-security.zip
+          download https://raw.githubusercontent.com/PBH-BTN/BTN-Collected-Rules/main/combine/all.txt btn.txt
           (cd "$stage" && python3 "$GITHUB_WORKSPACE/scripts/combine.py")
 
           # Keep the existing ZIP when only the packaging timestamp would change.

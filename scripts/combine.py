@@ -1,7 +1,7 @@
-"""Combine the two mirrored IP filters, excluding the networks in exceptions."""
+"""Combine IPv4 archives and BTN IPv6 rules, excluding the networks in exceptions."""
 
 import re
-from ipaddress import IPv4Network
+from ipaddress import IPv6Address, IPv6Network, ip_network
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -35,6 +35,30 @@ def read_ranges(archive, member):
             count += 1
         if not count:
             raise ValueError(f"Empty list in {archive}")
+
+
+def networks(path):
+    with path.open(encoding="utf-8-sig") as lines:
+        for number, line in enumerate(lines, 1):
+            value = line.partition("#")[0].strip()
+            if value:
+                try:
+                    yield ip_network(value)
+                except ValueError as error:
+                    raise ValueError(f"Invalid network in {path} at line {number}") from error
+
+
+# Reviewed BTN rule for the Jiangsu IDC range. Only apply it while BTN lists it.
+BTN_WIDE_RULE = IPv6Network("240e:978::/30")
+
+
+def btn_ranges(path):
+    unicast = IPv6Network("2000::/3")
+    for net in networks(path):
+        if net.version != 6 or not net.subnet_of(unicast):
+            continue
+        if net.prefixlen >= 48 or net == BTN_WIDE_RULE:
+            yield int(net.network_address), int(net.broadcast_address)
 
 
 def merge(ranges):
@@ -71,18 +95,27 @@ def padded(value):
     return ".".join(f"{octet:03d}" for octet in value.to_bytes(4, "big"))
 
 
+def write_family(target, ranges, exceptions, version):
+    excluded = [net for net in exceptions if net.version == version]
+    if not excluded:
+        raise ValueError(f"Missing IPv{version} exceptions")
+    format_ip = padded if version == 4 else IPv6Address
+    count = 0
+    for start, end in exclude(merge(ranges), excluded):
+        target.write(f"{format_ip(start)}-{format_ip(end)},000,\n")
+        count += 1
+    if not count:
+        raise ValueError(f"Empty IPv{version} filter")
+    print(f"IPv{version}: {count} ranges")
+
+
 def main():
-    networks = [IPv4Network(line.strip()) for line in Path("exceptions").read_text().splitlines()
-                if line.strip()]
-    if not networks:
-        raise ValueError("Empty exceptions file")
-    ranges = (pair for archive, member in SOURCES.items() for pair in read_ranges(archive, member))
+    exceptions = list(networks(Path("exceptions")))
+    ipv4 = (pair for archive, member in SOURCES.items() for pair in read_ranges(archive, member))
     output = Path("ipfilter_aggregated.dat")
     with output.open("w", encoding="ascii", newline="\n") as target:
-        for start, end in exclude(merge(ranges), networks):
-            target.write(f"{padded(start)}-{padded(end)},000,\n")
-    if not output.stat().st_size:
-        raise ValueError("Empty aggregate")
+        write_family(target, ipv4, exceptions, 4)
+        write_family(target, btn_ranges(Path("btn.txt")), exceptions, 6)
     with ZipFile(output.with_suffix(".zip"), "w", ZIP_DEFLATED, compresslevel=9) as archive:
         archive.write(output)
 
