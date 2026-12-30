@@ -9,13 +9,78 @@ One IP filter for both IPv4 and IPv6. Existing download URLs now serve both addr
 | [ipfilter_aggregated.dat](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.dat) | Plain text for clients that read DAT files directly |
 | [ipfilter_aggregated.zip](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/refs/heads/main/ipfilter_aggregated.zip) | The same DAT file in a ZIP archive |
 
-For automatic updates, copy the link that matches your client's supported format.
+For qBittorrent on Windows, see the [Windows updater](#windows-updater).
+If your client supports URL subscriptions, copy the link for the format it accepts.
+
 After a source credit beginning with `#`, the DAT lists zero-padded IPv4 ranges first,
 then IPv6 ranges in compressed notation. Each range uses the format `start-end,000,`.
 
 **Tested with qBittorrent 5.3.0.** It successfully loaded the mixed IPv4/IPv6 DAT
 and applied all 1,027,053 rules in the tested file. Older clients may skip IPv6
 entries or reject the file.
+
+## Windows updater
+
+[Download updater_new.cmd](https://raw.githubusercontent.com/Weegley/ipfilter_aggregated/main/scripts/updater_new.cmd)
+ · [Review the script](scripts/updater_new.cmd)
+
+The standalone script uses Windows PowerShell 5.1 and the standard qBittorrent
+profile in `%APPDATA%\qBittorrent`. It updates the filter, not qBittorrent itself.
+Portable installations and custom profile locations are not supported.
+
+### First run
+
+1. Start qBittorrent at least once to create its settings, then exit it completely,
+   including the system tray. This lets you install the filter without enabling the Web UI.
+2. Save the script as `updater_new.cmd` in a permanent folder such as
+   `C:\Tools\ipfilter`. If the browser shows the source, use **Save As** and
+   make sure the filename does not end in `.txt`.
+3. Open Command Prompt as the same Windows user who runs qBittorrent and run
+   `"C:\Tools\ipfilter\updater_new.cmd"`. Substitute your actual path.
+4. Start qBittorrent. In **Tools → Options → Connection → IP Filtering**, enable
+   IP filtering and check that the filter points to `%APPDATA%\qBittorrent\ipfilter.dat`.
+   Apply the settings and check the execution log for the number of rules applied.
+
+The updater sets the file path but leaves the IP filtering and tracker filtering
+switches unchanged. It replaces any existing `ipfilter.dat` at that location without
+creating a backup.
+
+### Updating while qBittorrent is running
+
+Hot reload was tested with **qBittorrent 5.3.0**. It requires a local Web UI at
+`http://127.0.0.1:8080` that accepts requests from the updater without a login.
+The script does not store credentials. If you use another local port, edit
+`$api` in the script and keep the `/api/v2/app` suffix.
+
+If your Web UI requires authentication, exit qBittorrent before updating.
+There is no need to expose the Web UI to the network. Hot reload uses a temporary
+hard link to the verified DAT and requires a file system that supports hard links,
+such as NTFS.
+
+### Daily updates
+
+In Windows Task Scheduler, create a daily task under the same Windows account.
+Choose **Start a program** and use the following values, adjusting the script path.
+
+| Field | Value |
+| --- | --- |
+| Program/script | `cmd.exe` |
+| Add arguments | `/d /c ""C:\Tools\ipfilter\updater_new.cmd""` |
+
+The repository build is scheduled for 06:00 UTC. Allow time for it to finish.
+If you don't use the Web UI, schedule the task for a time when qBittorrent is closed.
+
+### Results and troubleshooting
+
+- **Exit code 0** means the update succeeded or the installed DAT was already current.
+  The updater skips the ZIP download when the local DAT matches GitHub.
+- **Exit code 1** means the update failed. Run the command in an open Command Prompt
+  to see the error. A GitHub API error, failed download or integrity mismatch leaves
+  the installed filter untouched. The updater checks both file sizes and Git blob
+  hashes, the ZIP contents and the presence of IPv4 and IPv6 rules.
+- If the Web API disconnects after installation, the verified DAT may already be
+  in place. Run the updater again to restore the normal filter path. Leave
+  `ipfilter.updater-reload.dat` in place until recovery finishes.
 
 ## Sources
 

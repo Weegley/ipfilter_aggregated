@@ -1,0 +1,2 @@
+# Keep Windows line endings in the standalone download, including on GitHub Raw.
+scripts/updater_new.cmd -text diff whitespace=cr-at-eol
